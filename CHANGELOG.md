@@ -16,6 +16,7 @@
 ### Changed
 - Sibling repos renamed: links and paths say `archminimal-setup` (was `linux_setup`) and `archminimal-hypr`
   (was `hyprland`), incl. the hint in `make diagnose`
+- Apache-2.0 license: LICENSE file, linked from the README
 
 ### Fixed
 - Safety net: when Hyprland is installed but can't run (no 3D in a VM, a crash after an update), the launcher

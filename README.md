@@ -166,3 +166,7 @@ system/
   diagnose.sh           `make diagnose`: every log about the last login
   tmpfiles.conf         creates /var/cache/archminimal-greeter
 ```
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
