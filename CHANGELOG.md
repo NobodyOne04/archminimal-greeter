@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- Security review: when monitors change, the form that loses the login drops its attempt and password, and only the form that started an attempt answers greetd; a late greetd reply to a cancelled attempt (a Quickshell 0.3.2 bug) can no longer start a login that sent no password; the session is fixed at Enter; a typed but unsent password is cleared after a minute or on Escape and never shows its last character; the log no longer records the login name, PAM text or the session command, `rememberUser = false` stops saving the name, and `make diagnose` shares only start and error lines, without control codes
 - A greeter that fails to load no longer loops: unless its log shows greetd accepted a session, the launcher falls back to `agreety` (Codex audit)
 - Security: `make diagnose` reads the greeter log as the `greeter` user, not root; the session log is created private (0600) from the start, and logging is skipped if that fails (Codex audit)
 

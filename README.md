@@ -75,7 +75,7 @@ changes first, edit `config/config.json` here and run `make preview`.
 | `danger` | `#ff2a6d` | Error and shutdown hover color |
 | `fontFamily` | `JetBrains Mono` | Any installed monospace font |
 | `headerText` | `ARCH//LINUX` | Top-left label |
-| `rememberUser` | `true` | Pre-fill the last user who logged in |
+| `rememberUser` | `true` | Pre-fill the last user who logged in; `false` also stops saving the name |
 | `defaultUser` | `""` | User to pre-fill when nobody is remembered |
 | `showSession` | `false` | Show the session name bottom-left; click it to cycle |
 | `defaultSession` | `hyprland` | Session id (file name in `/usr/share/wayland-sessions` without `.desktop`) |

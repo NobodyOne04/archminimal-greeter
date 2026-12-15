@@ -7,6 +7,10 @@
 here=$(cd "$(dirname "$0")" && pwd)
 
 section() { printf '\n===== %s =====\n' "$1"; }
+# log lines can hold anything a program printed: no terminal control codes in the report
+clean() { LC_ALL=C tr -d '\000-\010\013-\037\177'; }
+
+echo "Read this before you share it: it holds log lines from your last login."
 
 section "login screen"
 sh "$here/display-manager.sh" status
@@ -19,15 +23,16 @@ fi
 section "greeter log (/var/cache/archminimal-greeter/greeter.log)"
 # private to the greeter user (0700): read it AS that user, not root, so a link
 # planted there can't pull a root-only file (e.g. /etc/shadow) into the report
-{ sudo -u greeter cat /var/cache/archminimal-greeter/greeter.log 2>/dev/null || echo "(none yet)"; } | grep -vE "^[[:space:]]*$" | tail -n 30
+{ sudo -u greeter cat /var/cache/archminimal-greeter/greeter.log 2>/dev/null || echo "(none yet)"; } | grep -vE "^[[:space:]]*$" | tail -n 30 | clean
 
 section "greetd log (this boot)"
-journalctl -b -u greetd --no-pager 2>/dev/null | tail -n 25 ||
+journalctl -b -u greetd --no-pager 2>/dev/null | tail -n 25 | clean ||
     echo "(no access: run 'sudo journalctl -b -u greetd | tail -25')"
 
-section "session log (~/.local/state/archminimal-session.log)"
+section "session log (~/.local/state/archminimal-session.log): start line and errors only"
+# the full log has the session's environment and everything its programs printed: it stays local
 if [ -f "$HOME/.local/state/archminimal-session.log" ]; then
-    tail -n 40 "$HOME/.local/state/archminimal-session.log"
+    grep -iE "^== .* session: |^exec: |err|fail|crit|abort" "$HOME/.local/state/archminimal-session.log" | tail -n 25 | clean
 else
     echo "(none: no login since this version was installed, or the session never started)"
 fi
@@ -35,14 +40,14 @@ fi
 section "Hyprland log (latest instance)"
 latest=$(ls -td "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/ 2>/dev/null | head -n 1)
 if [ -n "$latest" ] && [ -f "$latest/hyprland.log" ]; then
-    grep -iE "err|crit|fail|warn|exit|abort" "$latest/hyprland.log" | tail -n 25
+    grep -iE "err|crit|fail|warn|exit|abort" "$latest/hyprland.log" | tail -n 25 | clean
 else
     echo "(no Hyprland log in this login's runtime dir)"
 fi
 
 section "crash report (latest)"
 crash=$(ls -t "$HOME"/.cache/hyprland/hyprlandCrashReport*.txt 2>/dev/null | head -n 1)
-if [ -n "$crash" ]; then echo "$crash"; head -n 30 "$crash"; else echo "(none)"; fi
+if [ -n "$crash" ]; then echo "$crash"; head -n 30 "$crash" | clean; else echo "(none)"; fi
 
 section "desktop config"
 ls -la "$HOME/.config/hypr/" 2>&1 | tail -n +2
