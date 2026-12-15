@@ -25,6 +25,7 @@ Item {
     property bool sessionOpen: false
     property string pendingPassword: ""
     property string pendingUser: ""
+    property var pendingSession: null   // frozen per attempt: the selector may change meanwhile
     property real shakeX: 0
     property string timeStr: ""
     property string dateStr: ""
@@ -246,6 +247,7 @@ Item {
                 enabled: !root.busy
                 echoMode: TextInput.Password
                 passwordCharacter: "•"
+                passwordMaskDelay: 0     // never show the last typed character
                 horizontalAlignment: TextInput.AlignHCenter
                 color: root.fg
                 selectionColor: root.accent
@@ -261,7 +263,9 @@ Item {
                 }
                 KeyNavigation.backtab: userField
                 onAccepted: { root.log("password field: Enter"); root.doLogin() }
-                onTextChanged: root.failed = false
+                onTextChanged: { root.failed = false; draftTimer.restart() }
+                // clears a draft; an empty field passes Escape on (closes the preview)
+                Keys.onEscapePressed: event => { if (text !== "") text = ""; else event.accepted = false }
             }
             Text {
                 anchors.centerIn: parent
@@ -327,7 +331,7 @@ Item {
             anchors.margins: -6
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Sessions.next()
+            onClicked: if (!root.busy) Sessions.next()
         }
     }
 
@@ -396,8 +400,35 @@ Item {
         }
     }
 
+    // An abandoned draft must not wait for the next person at the keyboard.
+    Timer { id: draftTimer; interval: 60000; onTriggered: passField.text = "" }
+
+    // Monitors changed and another screen's form took over: drop this attempt and every copy
+    // of the password, so nothing typed here reappears or answers that form's prompts.
+    onInteractiveChanged: {
+        if (interactive) {
+            focusForm()
+            return
+        }
+        cancelSession()
+        busy = false
+        pendingPassword = ""
+        pendingUser = ""
+        pendingSession = null
+        passField.text = ""
+        failed = false
+    }
+
+    function focusForm() {
+        if (userField.text === "")
+            userField.forceActiveFocus()
+        else
+            passField.forceActiveFocus()
+    }
+
+    // never the user name or other typed text: the log ends up in shared diagnostics
     function doLogin() {
-        log("doLogin: busy=" + busy + " interactive=" + interactive + " user='" + userField.text.trim() + "'")
+        log("doLogin: busy=" + busy + " interactive=" + interactive)
         if (busy || !interactive)
             return
         const user = userField.text.trim()
@@ -421,9 +452,11 @@ Item {
         busy = true
         failed = false
         pendingUser = user
+        pendingSession = Sessions.selected
         pendingPassword = passField.text
+        passField.text = ""      // one copy only, until greetd asks for it
         sessionOpen = true
-        log("createSession(" + user + "), session " + Sessions.selected.id)
+        log("createSession, session " + pendingSession.id)
         Greetd.createSession(user)
     }
 
@@ -431,8 +464,11 @@ Item {
         target: Greetd
         enabled: root.interactive && !root.preview
 
+        // Greetd is shared by every screen's form: only the one that started the attempt answers
         function onAuthMessage(message, error, responseRequired, echoResponse) {
-            root.log("authMessage: '" + message + "' error=" + error + " responseRequired=" + responseRequired)
+            if (!root.busy)
+                return
+            root.log("authMessage: error=" + error + " responseRequired=" + responseRequired + " visible=" + echoResponse)
             if (!responseRequired) {
                 if (error)
                     console.warn("archminimal: PAM:", message)
@@ -453,15 +489,26 @@ Item {
         }
 
         function onAuthFailure(message) {
-            root.log("authFailure: " + message)
+            if (!root.busy)
+                return
+            root.log("authFailure")
             root.cancelSession()
             root.fail("")
         }
 
         function onReadyToLaunch() {
-            const s = Sessions.selected
-            root.log("readyToLaunch: starting " + s.id + ": " + JSON.stringify(Sessions.command(s)))
-            LoginState.save(root.pendingUser, s.id)
+            const s = root.pendingSession
+            if (!root.busy || s === null)
+                return
+            // Quickshell 0.3.2 can hand a cancelled attempt's late "success" to the next one (fixed
+            // upstream in 5c4f4c7, unreleased): an attempt that never sent its password can't be ready
+            if (!root.passwordSent) {
+                root.cancelSession()
+                root.fail("try again")
+                return
+            }
+            root.log("readyToLaunch: starting " + s.id)
+            LoginState.save(Config.rememberUser ? root.pendingUser : "", s.id)
             Greetd.launch(Sessions.command(s), Sessions.environment(s), true)
         }
 
@@ -469,6 +516,8 @@ Item {
         function onLaunched() { root.log("launched: greetd accepted the session; quitting") }
 
         function onError(error) {
+            if (!root.busy)
+                return
             root.log("greetd error: " + error)
             root.cancelSession()
             root.fail("greetd: " + error)
@@ -491,9 +540,6 @@ Item {
         if (!interactive)
             return
         log("ready: preview=" + preview + " greetd=" + Greetd.available + " sessions=" + Sessions.list.length)
-        if (userField.text === "")
-            userField.forceActiveFocus()
-        else
-            passField.forceActiveFocus()
+        focusForm()
     }
 }
