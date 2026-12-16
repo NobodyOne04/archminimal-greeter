@@ -26,7 +26,14 @@ greetd  (tiny login daemon, root)
 As part of the whole setup, [`archminimal-setup`](https://github.com/NobodyOne04/archminimal-setup)'s `make all` does all of
 this. On its own:
 
+Root runs this repo's targets only from a root-owned checkout ([ADR-0013 in
+archminimal-setup](https://github.com/NobodyOne04/archminimal-setup/blob/main/docs/adr/0013-root-runs-only-root-owned-checkouts.adr)):
+`deps`, `diagnose` and everything under `sudo` stop in a clone you own. Run them in setup's
+`/opt/archminimal/archminimal-greeter`, which `make -C /opt/archminimal/archminimal-setup repos` clones as root with
+your key (a private repo).
+
 ```bash
+cd /opt/archminimal/archminimal-greeter
 make deps           # greetd, hyprland, quickshell, qt6-svg, JetBrains Mono (official repos)
 make check          # commands, font, greeter user, Wayland sessions
 make preview        # optional: try it in a window from your desktop (no login, Esc quits)
@@ -93,7 +100,7 @@ hl.config({ input = { kb_layout = "us,ru", kb_options = "grp:alt_shift_toggle" }
 hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 1 })
 ```
 
-**Updating:** `git pull && sudo make install`. It ends with `✓ installed: …` when the new launcher is in place;
+**Updating:** `make -C /opt/archminimal/archminimal-setup update` (root pulls the checkout), then `sudo make -C /opt/archminimal/archminimal-greeter install`. It ends with `✓ installed: …` when the new launcher is in place;
 `make status` shows `launcher: up to date` or `OUTDATED`.
 
 ## 3. Behaviour
@@ -109,13 +116,13 @@ hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 
 
 **You log in, but end up back at the login screen.** The desktop session started and died. Every session's
 output is saved to `~/.local/state/archminimal-session.log`. From `Ctrl+Alt+F2`, run
-`make -C ~/projects/archminimal-greeter diagnose`: it collects the greetd log, that session log, Hyprland's log and crash
+`make -C /opt/archminimal/archminimal-greeter diagnose`: it collects the greetd log, that session log, Hyprland's log and crash
 report, and checks your desktop config.
 
 **Black screen or the greeter keeps restarting.** `Ctrl+Alt+F2`, log in, then:
 
 ```bash
-cd ~/projects/archminimal-greeter
+cd /opt/archminimal/archminimal-greeter
 make status            # which display manager is active
 make logs              # greetd log of this boot
 sudo make revert       # back to the previous display manager (or a text login)
