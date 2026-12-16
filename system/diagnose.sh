@@ -17,7 +17,7 @@ sh "$here/display-manager.sh" status
 if grep -q start-hyprland /usr/local/bin/archminimal-greeter 2>/dev/null; then
     echo "  launcher:        up to date"
 else
-    echo "  launcher:        OUTDATED or missing (git pull && sudo make install)"
+    echo "  launcher:        OUTDATED or missing (make -C /opt/archminimal/archminimal-setup update, then sudo make -C /opt/archminimal/archminimal-greeter install)"
 fi
 
 section "greeter log (/var/cache/archminimal-greeter/greeter.log)"

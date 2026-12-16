@@ -15,6 +15,7 @@
 - `CLAUDE.md`: how to work on this repo with Claude Code
 
 ### Changed
+- Every target run as root, and `make deps` and `diagnose`, stop on a checkout anyone but root could change (archminimal-setup ADR-0013); install, update and recovery steps use the root-owned checkout
 - Sibling repos renamed: links and paths say `archminimal-setup` (was `linux_setup`) and `archminimal-hypr`
   (was `hyprland`), incl. the hint in `make diagnose`
 - Apache-2.0 license: LICENSE file, linked from the README

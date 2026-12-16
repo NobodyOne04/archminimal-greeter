@@ -25,6 +25,9 @@ Formerly `sddm-login` (it never used SDDM). Installed system-wide on the Arch VM
 - `docs/adr/`: decision records (`NNNN-*.adr`, index `README.md`); read the one for a decision before changing it.
 
 ## Conventions
+- Root runs code only from a root-owned checkout (archminimal-setup ADR-0013): as root every target stops
+  on a checkout (or a folder above it) anyone else could change, or that has a symlink; a target that calls
+  `sudo` as the user goes into `SUDO_TARGETS`. CI runs as a normal user, so it isn't affected.
 - **Security is the point of this repo.** The password goes only to a hidden PAM prompt, is cleared after use
   and is never logged; quickshell's greetd debug log stays off (`--log-rules` in `hyprland.lua`, it logs the
   reply). State and logs are private (0700 dir, umask 077, session log 600). The greeter gets no keybinds or
